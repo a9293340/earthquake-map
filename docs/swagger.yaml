@@ -1,0 +1,920 @@
+basePath: /
+definitions:
+  config.DatabaseConfig:
+    properties:
+      dbname:
+        description: 改為 DBName (與 database.Connect 匹配)
+        type: string
+      host:
+        type: string
+      max_idle_conns:
+        type: integer
+      max_open_conns:
+        type: integer
+      password:
+        type: string
+      port:
+        type: integer
+      sslmode:
+        description: 改為 SSLMode (與 database.Connect 匹配)
+        type: string
+      user:
+        description: 改為 User (與 database.Connect 匹配)
+        type: string
+    type: object
+  config.ServerConfig:
+    properties:
+      environment:
+        description: 新增 Environment 欄位
+        type: string
+      host:
+        type: string
+      port:
+        type: integer
+      read_timeout:
+        type: integer
+      write_timeout:
+        type: integer
+    type: object
+  earthquake.ErrorResponse:
+    properties:
+      error:
+        example: 錯誤訊息
+        type: string
+    type: object
+  earthquake.SuccessResponse:
+    properties:
+      message:
+        example: 操作成功
+        type: string
+    type: object
+  health.ConfigInfo:
+    properties:
+      db_info:
+        allOf:
+        - $ref: '#/definitions/config.DatabaseConfig'
+        description: 使用指標，可選顯示
+      environment:
+        type: string
+      log_level:
+        type: string
+      server_info:
+        allOf:
+        - $ref: '#/definitions/config.ServerConfig'
+        description: 使用指標，可選顯示
+    type: object
+  health.HealthCheck:
+    properties:
+      checked_at:
+        type: string
+      details:
+        additionalProperties: true
+        type: object
+      duration:
+        type: integer
+      message:
+        type: string
+      name:
+        type: string
+      status:
+        $ref: '#/definitions/health.HealthStatus'
+    type: object
+  health.HealthResponse:
+    description: 健康檢查的完整回應資料
+    properties:
+      checks:
+        additionalProperties:
+          $ref: '#/definitions/health.HealthCheck'
+        type: object
+      config:
+        allOf:
+        - $ref: '#/definitions/health.ConfigInfo'
+        description: 可選顯示
+      duration:
+        example: 1200000000
+        type: integer
+      environment:
+        example: development
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/health.HealthStatus'
+        enum:
+        - healthy
+        - unhealthy
+        - degraded
+        - unknown
+        example: healthy
+      system:
+        allOf:
+        - $ref: '#/definitions/health.SystemInfo'
+        description: 可選顯示
+      timestamp:
+        example: "2025-01-28T00:28:00Z"
+        type: string
+      version:
+        example: 1.0.0-dev
+        type: string
+    type: object
+  health.HealthStatus:
+    enum:
+    - healthy
+    - unhealthy
+    - degraded
+    - unknown
+    type: string
+    x-enum-varnames:
+    - StatusHealthy
+    - StatusUnhealthy
+    - StatusDegraded
+    - StatusUnknown
+  health.SystemInfo:
+    properties:
+      cpu_usage:
+        type: number
+      disk_usage:
+        type: number
+      memory_usage:
+        type: number
+      network_usage:
+        type: number
+      uptime:
+        type: integer
+    type: object
+  internal_modules_earthquake.CreateEarthquakeData:
+    properties:
+      datetime:
+        type: string
+      depth:
+        minimum: 0
+        type: number
+      earthquake_id:
+        type: string
+      intensity_max:
+        maximum: 7
+        minimum: 0
+        type: integer
+      latitude:
+        maximum: 90
+        minimum: -90
+        type: number
+      location:
+        type: string
+      longitude:
+        maximum: 180
+        minimum: -180
+        type: number
+      magnitude:
+        maximum: 10
+        minimum: 0
+        type: number
+      source:
+        type: string
+    required:
+    - datetime
+    - depth
+    - earthquake_id
+    - latitude
+    - location
+    - longitude
+    - magnitude
+    - source
+    type: object
+  internal_modules_earthquake.DepthRange:
+    properties:
+      count:
+        type: integer
+      range:
+        description: '"0-10", "10-50", "50-100", "100+"'
+        type: string
+    type: object
+  internal_modules_earthquake.EarthquakeDetail:
+    properties:
+      created_at:
+        type: string
+      danger_level:
+        description: 危險等級：safe, warning, dangerous
+        type: string
+      datetime:
+        description: 地震發生時間，對應資料庫的 datetime 欄位
+        type: string
+      depth:
+        type: number
+      distance_from_user:
+        description: 與使用者的距離（公里）
+        type: number
+      earthquake_id:
+        description: 地震唯一識別碼，對應資料庫的 earthquake_id 欄位
+        type: string
+      estimated_intensity:
+        description: 預估震度
+        type: integer
+      id:
+        description: 主鍵 ID，對應資料庫的 id 欄位
+        type: integer
+      intensity_max:
+        type: integer
+      latitude:
+        description: |-
+          你來完成其他欄位...
+          提示：需要包含 latitude, longitude, depth, magnitude, location, intensity_max, source, created_at, updated_at
+          注意：intensity_max 可能為 NULL，所以要使用指標型別
+        type: number
+      location:
+        type: string
+      longitude:
+        type: number
+      magnitude:
+        type: number
+      source:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  internal_modules_earthquake.EarthquakeSearchResponse:
+    properties:
+      earthquakes:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.EarthquakeDetail'
+        type: array
+      facets:
+        $ref: '#/definitions/internal_modules_earthquake.SearchFacets'
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  internal_modules_earthquake.EarthquakeStatistics:
+    properties:
+      average_depth:
+        type: number
+      average_magnitude:
+        type: number
+      dangerous_count:
+        type: integer
+      depth_distribution:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.DepthRange'
+        type: array
+      location_distribution:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.LocationStats'
+        type: array
+      magnitude_distribution:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.MagnitudeRange'
+        type: array
+      max_magnitude:
+        type: number
+      min_magnitude:
+        type: number
+      safe_count:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  internal_modules_earthquake.FacetCount:
+    properties:
+      count:
+        type: integer
+      value:
+        type: string
+    type: object
+  internal_modules_earthquake.LocationStats:
+    properties:
+      count:
+        type: integer
+      location:
+        type: string
+    type: object
+  internal_modules_earthquake.MagnitudeRange:
+    properties:
+      count:
+        type: integer
+      range:
+        description: '"0-2", "2-4", "4-6", "6+"'
+        type: string
+    type: object
+  internal_modules_earthquake.NearbyEarthquakeResponse:
+    properties:
+      dangerous_count:
+        type: integer
+      earthquakes:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.EarthquakeDetail'
+        type: array
+      statistics:
+        $ref: '#/definitions/internal_modules_earthquake.NearbyStatistics'
+      total_count:
+        type: integer
+    type: object
+  internal_modules_earthquake.NearbyStatistics:
+    properties:
+      average_distance:
+        type: number
+      average_magnitude:
+        type: number
+      closest_distance:
+        type: number
+      farthest_distance:
+        type: number
+      max_magnitude:
+        type: number
+    type: object
+  internal_modules_earthquake.SearchFacets:
+    properties:
+      danger_levels:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.FacetCount'
+        type: array
+      locations:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.FacetCount'
+        type: array
+      magnitude_ranges:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.FacetCount'
+        type: array
+    type: object
+  internal_modules_earthquake.TimePeriod:
+    properties:
+      end_date:
+        type: string
+      interval:
+        description: daily, weekly, monthly
+        type: string
+      start_date:
+        type: string
+    type: object
+  internal_modules_earthquake.TrendAnalysis:
+    properties:
+      average_magnitude:
+        type: number
+      data_points:
+        items:
+          $ref: '#/definitions/internal_modules_earthquake.TrendDataPoint'
+        type: array
+      insights:
+        items:
+          type: string
+        type: array
+      period:
+        $ref: '#/definitions/internal_modules_earthquake.TimePeriod'
+      total_earthquakes:
+        type: integer
+      trend_direction:
+        description: increasing, decreasing, stable
+        type: string
+    type: object
+  internal_modules_earthquake.TrendDataPoint:
+    properties:
+      average_magnitude:
+        type: number
+      date:
+        type: string
+      earthquake_count:
+        type: integer
+      max_magnitude:
+        type: number
+    type: object
+  internal_modules_earthquake.UpdateEarthquakeData:
+    properties:
+      datetime:
+        type: string
+      depth:
+        minimum: 0
+        type: number
+      intensity_max:
+        maximum: 7
+        minimum: 0
+        type: integer
+      latitude:
+        maximum: 90
+        minimum: -90
+        type: number
+      location:
+        type: string
+      longitude:
+        maximum: 180
+        minimum: -180
+        type: number
+      magnitude:
+        maximum: 10
+        minimum: 0
+        type: number
+      source:
+        type: string
+    type: object
+  models.Earthquake:
+    properties:
+      created_at:
+        type: string
+      datetime:
+        description: 地震發生時間，對應資料庫的 datetime 欄位
+        type: string
+      depth:
+        type: number
+      earthquake_id:
+        description: 地震唯一識別碼，對應資料庫的 earthquake_id 欄位
+        type: string
+      id:
+        description: 主鍵 ID，對應資料庫的 id 欄位
+        type: integer
+      intensity_max:
+        type: integer
+      latitude:
+        description: |-
+          你來完成其他欄位...
+          提示：需要包含 latitude, longitude, depth, magnitude, location, intensity_max, source, created_at, updated_at
+          注意：intensity_max 可能為 NULL，所以要使用指標型別
+        type: number
+      location:
+        type: string
+      longitude:
+        type: number
+      magnitude:
+        type: number
+      source:
+        type: string
+      updated_at:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+    url: http://www.swagger.io/support
+  description: 台灣地震資料視覺化 API 服務
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Earthquake Visualization API
+  version: 1.0.0-dev
+paths:
+  /admin/crawler/test-usgs:
+    get:
+      consumes:
+      - application/json
+      description: 測試爬蟲系統是否能正常連接 USGS 地震 API 並獲取台灣地震資料
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: USGS API 原始回應 (GeoJSON 格式)
+          schema:
+            type: object
+        "500":
+          description: 內部伺服器錯誤
+          schema:
+            type: object
+      summary: 測試 USGS API 連接
+      tags:
+      - crawler
+  /api/v1/earthquakes:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 地震資料
+        in: body
+        name: earthquake
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_earthquake.CreateEarthquakeData'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Earthquake'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 建立地震記錄
+      tags:
+      - earthquakes
+  /api/v1/earthquakes/{id}:
+    delete:
+      parameters:
+      - description: 地震 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+          schema:
+            $ref: '#/definitions/earthquake.SuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 刪除地震記錄
+      tags:
+      - earthquakes
+    get:
+      parameters:
+      - description: 地震 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_modules_earthquake.EarthquakeDetail'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 獲取地震詳細資訊
+      tags:
+      - earthquakes
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 地震 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 更新資料
+        in: body
+        name: earthquake
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_earthquake.UpdateEarthquakeData'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Earthquake'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 更新地震資訊
+      tags:
+      - earthquakes
+  /api/v1/earthquakes/dangerous:
+    get:
+      parameters:
+      - description: 最小規模
+        in: query
+        name: min_magnitude
+        type: number
+      - description: 最大深度
+        in: query
+        name: max_depth
+        type: number
+      - description: 時間範圍 (YYYY-MM-DD)
+        in: query
+        name: start_date
+        type: string
+      - description: 時間範圍 (YYYY-MM-DD)
+        in: query
+        name: end_date
+        type: string
+      - description: 地區名稱
+        in: query
+        name: region_name
+        type: string
+      - description: 地區緯度
+        in: query
+        name: region_latitude
+        type: number
+      - description: 地區經度
+        in: query
+        name: region_longitude
+        type: number
+      - description: 地區半徑(公里)
+        in: query
+        name: region_radius_km
+        type: number
+      - description: 限制數量
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/internal_modules_earthquake.EarthquakeDetail'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 獲取危險等級的地震
+      tags:
+      - earthquakes
+  /api/v1/earthquakes/nearby:
+    get:
+      parameters:
+      - description: 使用者緯度
+        in: query
+        name: user_latitude
+        required: true
+        type: number
+      - description: 使用者經度
+        in: query
+        name: user_longitude
+        required: true
+        type: number
+      - description: 搜尋半徑(公里)
+        in: query
+        name: radius_km
+        required: true
+        type: number
+      - description: 限制數量
+        in: query
+        name: limit
+        type: integer
+      - description: 包含統計資料
+        in: query
+        name: include_stats
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_modules_earthquake.NearbyEarthquakeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 獲取附近的地震
+      tags:
+      - earthquakes
+  /api/v1/earthquakes/search:
+    get:
+      parameters:
+      - default: 1
+        description: 頁數
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: 每頁數量
+        in: query
+        name: page_size
+        type: integer
+      - description: 排序欄位
+        enum:
+        - datetime
+        - magnitude
+        - depth
+        - location
+        in: query
+        name: sort_by
+        type: string
+      - description: 排序方向
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
+      - description: 地點關鍵字
+        in: query
+        name: location_keyword
+        type: string
+      - description: '危險等級篩選 (逗號分隔: safe,warning,dangerous)'
+        in: query
+        name: danger_level_filter
+        type: string
+      - description: 最小規模
+        in: query
+        name: min_magnitude
+        type: number
+      - description: 最大規模
+        in: query
+        name: max_magnitude
+        type: number
+      - description: 開始日期 (YYYY-MM-DD)
+        in: query
+        name: start_date
+        type: string
+      - description: 結束日期 (YYYY-MM-DD)
+        in: query
+        name: end_date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_modules_earthquake.EarthquakeSearchResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 根據條件搜尋地震
+      tags:
+      - earthquakes
+  /api/v1/earthquakes/statistics:
+    get:
+      description: 根據時間範圍和分組方式獲取地震統計資料，包含規模分布、深度分布等
+      parameters:
+      - description: 開始日期 (YYYY-MM-DD)
+        in: query
+        name: start_date
+        required: true
+        type: string
+      - description: 結束日期 (YYYY-MM-DD)
+        in: query
+        name: end_date
+        required: true
+        type: string
+      - description: 分組方式 (magnitude/depth/location)
+        enum:
+        - magnitude
+        - depth
+        - location
+        in: query
+        name: group_by
+        type: string
+      - default: false
+        description: 是否包含詳細資料
+        in: query
+        name: include_details
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 地震統計資料
+          schema:
+            $ref: '#/definitions/internal_modules_earthquake.EarthquakeStatistics'
+        "400":
+          description: 請求參數錯誤
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: 伺服器內部錯誤
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 獲取地震統計資料
+      tags:
+      - earthquakes
+  /api/v1/earthquakes/trends:
+    get:
+      description: 根據指定區域和時間範圍分析地震活動趨勢，提供趨勢方向和數據點
+      parameters:
+      - description: 地理區域名稱
+        in: query
+        name: region_name
+        type: string
+      - description: 地理區域緯度
+        in: query
+        name: region_latitude
+        type: number
+      - description: 地理區域經度
+        in: query
+        name: region_longitude
+        type: number
+      - description: 地理區域半徑(公里)
+        in: query
+        name: region_radius_km
+        type: number
+      - description: 開始日期 (YYYY-MM-DD)
+        in: query
+        name: start_date
+        type: string
+      - description: 結束日期 (YYYY-MM-DD)
+        in: query
+        name: end_date
+        type: string
+      - description: 時間間隔 (daily/weekly/monthly)
+        enum:
+        - daily
+        - weekly
+        - monthly
+        in: query
+        name: interval
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 趨勢分析結果
+          schema:
+            $ref: '#/definitions/internal_modules_earthquake.TrendAnalysis'
+        "400":
+          description: 請求參數錯誤
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+        "500":
+          description: 伺服器內部錯誤
+          schema:
+            $ref: '#/definitions/earthquake.ErrorResponse'
+      summary: 分析地震趨勢
+      tags:
+      - earthquakes
+  /api/v1/health:
+    get:
+      consumes:
+      - application/json
+      description: 執行應用程式健康檢查，支援三種模式：basic（基本）、detailed（詳細）、debug（除錯）
+      parameters:
+      - default: basic
+        description: 檢查模式
+        enum:
+        - basic
+        - detailed
+        - debug
+        example: basic
+        in: query
+        name: mode
+        type: string
+      - description: Debug 存取密鑰（mode=debug 時必填）
+        example: admin123
+        in: query
+        name: debugKey
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 健康檢查成功
+          schema:
+            $ref: '#/definitions/health.HealthResponse'
+        "403":
+          description: Debug 權限不足
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: 內部伺服器錯誤
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: 服務不健康
+          schema:
+            $ref: '#/definitions/health.HealthResponse'
+      summary: 應用程式健康檢查
+      tags:
+      - Health
+schemes:
+- http
+swagger: "2.0"

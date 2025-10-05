@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # PostgreSQL with PostGIS extension
+  postgres:
+    image: postgis/postgis:15-3.3
+    container_name: earthquake_postgres
+    environment:
+      POSTGRES_DB: earthquake_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_INITDB_ARGS: '--encoding=UTF-8'
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - earthquake_network
+
+  # Redis for caching
+  redis:
+    image: redis:7-alpine
+    container_name: earthquake_redis
+    ports:
+      - '6382:6379'
+    volumes:
+      - redis_data:/data
+    networks:
+      - earthquake_network
+
+  # Go API service (for development) - commented out for now
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.dev
+  #   container_name: earthquake_api
+  #   ports:
+  #     - "8081:8080"
+  #   environment:
+  #     DB_HOST: postgres
+  #     DB_PORT: 5432
+  #     DB_USER: postgres
+  #     DB_PASSWORD: postgres123
+  #     DB_NAME: earthquake_db
+  #     REDIS_HOST: redis
+  #     REDIS_PORT: 6379
+  #     ENVIRONMENT: development
+  #   volumes:
+  #     - .:/app
+  #     - /app/tmp
+  #   depends_on:
+  #     - postgres
+  #     - redis
+  #   networks:
+  #     - earthquake_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  earthquake_network:
+    driver: bridge
